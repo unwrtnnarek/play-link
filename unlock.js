@@ -185,7 +185,7 @@
     }
     const digits = dateInput.value.replace(/\D/g, '');
     if (digits.length !== 8) {
-      dateStatus.textContent = 'Введи дату в формате дд.мм.гггг.';
+      dateStatus.textContent = 'Введи 8 цифр без точек.';
       return;
     }
     if (!globalThis.crypto?.subtle) {
