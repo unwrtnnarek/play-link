@@ -5,31 +5,73 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
-  <title>Открыть игру</title>
+  <title>Sveta</title>
   <style id="unlock-style">
     :root { color-scheme: dark; background: #181527; color: #f6e4ce; font-family: system-ui, sans-serif; }
     body { margin: 0; }
     .unlock { min-height: 100svh; box-sizing: border-box; display: grid; place-items: center; padding: 1rem; }
-    .unlock form { width: min(100%, 23rem); box-sizing: border-box; padding: 1.4rem; background: #241e35; border: 1px solid #b88899; box-shadow: 4px 4px #100e19; }
-    .unlock h1 { margin: 0 0 1.2rem; font-size: 1.65rem; }
-    .unlock label, .unlock input, .unlock button { display: block; }
-    .unlock input, .unlock button { width: 100%; box-sizing: border-box; margin-top: 0.6rem; min-height: 46px; font: inherit; }
-    .unlock input { border: 1px solid #b88899; border-radius: 0; background: #15121f; color: inherit; padding: 0.55rem; font: 1rem monospace; }
-    .unlock button { border: 1px solid #f0c19b; background: #f0c19b; color: #241e35; font-weight: 650; }
-    .unlock button:disabled { opacity: 0.65; }
-    .unlock p { min-height: 1.35em; margin: 0.8rem 0 0; font-size: 0.92rem; color: #f0c19b; }
+    [hidden] { display: none !important; }
+    .panel, #chapter-question { box-sizing: border-box; padding: 1.4rem; background: #241e35; border: 1px solid #b88899; box-shadow: 4px 4px #100e19; }
+    .panel { width: min(100%, 25rem); }
+    h1, h2 { margin: 0 0 1rem; }
+    h1 { font-size: 1.65rem; }
+    h2 { font-size: 1.22rem; }
+    label { display: block; }
+    input, button { box-sizing: border-box; min-height: 44px; font: inherit; }
+    input { width: 100%; margin-top: 0.6rem; border: 1px solid #b88899; border-radius: 0; background: #15121f; color: inherit; padding: 0.55rem; font: 1rem monospace; }
+    button { border: 1px solid #f0c19b; background: #f0c19b; color: #241e35; font-weight: 650; cursor: pointer; }
+    button:disabled { opacity: 0.65; cursor: wait; }
+    .submit { width: 100%; margin-top: 0.7rem; }
+    .status { min-height: 1.35em; margin: 0.65rem 0 0; font-size: 0.87rem; color: #f0c19b; }
+    .chapters { box-sizing: border-box; max-width: 50rem; margin: 0 auto; padding: 1.5rem 1rem; }
+    .chapter-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; list-style: none; padding: 0; margin: 0; }
+    .chapter-card { display: grid; align-content: start; gap: 0.38rem; min-height: 7.3rem; width: 100%; text-align: start; padding: 0.85rem; color: #f6e4ce; border: 1px solid #62516e; background: #241e35; }
+    button.chapter-card { border-color: #f0c19b; }
+    button.chapter-card:hover, button.chapter-card:focus-visible { background: #352844; }
+    .chapter-number, .chapter-date { color: #d7bcd4; font-size: 0.87rem; font-weight: 400; }
+    .chapter-name { font-size: 1.08rem; }
+    #chapter-question { width: min(calc(100% - 2rem), 28rem); color: inherit; }
+    #chapter-question::backdrop { background: #100e19cc; }
+    .hint { margin: 0 0 0.65rem; }
+    .question-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.7rem; }
+    .question-actions button, .game-header button { padding: 0 0.8rem; }
+    .secondary { color: #f6e4ce; border-color: #b88899; background: #322742; }
+    .chapter-game { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #181527; }
+    .game-header { display: flex; justify-content: flex-end; padding: 0.35rem 0.6rem; }
+    .chapter-game iframe { width: 100%; height: 100%; border: 0; }
   </style>
   <script defer src="unlock.js"></script>
 </head>
 <body>
-  <main class="unlock">
-    <form id="unlock-form">
+  <main class="unlock" id="date-gate">
+    <form id="unlock-form" class="panel">
       <h1>Открыть игру</h1>
-      <label for="game-key">Ключ доступа</label>
-      <input id="game-key" type="password" required autocomplete="off" autocapitalize="none" spellcheck="false">
-      <button type="submit">Играть</button>
-      <p id="unlock-status" role="status"></p>
+      <label for="game-key">Когда родился самый красивый парень на земле?</label>
+      <input id="game-key" type="text" inputmode="numeric" placeholder="дд.мм.гггг" required autocomplete="off" spellcheck="false">
+      <button type="submit" class="submit">Открыть главы</button>
+      <p id="unlock-status" class="status" role="status"></p>
     </form>
   </main>
+  <main class="chapters" id="chapter-menu" aria-labelledby="chapter-heading" hidden>
+    <h1 id="chapter-heading" tabindex="-1">Главы</h1>
+    <ol class="chapter-list" id="chapter-list"></ol>
+    <p id="chapter-status" class="status" role="status"></p>
+  </main>
+  <dialog id="chapter-question" aria-labelledby="question-title">
+    <form id="chapter-form">
+      <h2 id="question-title"></h2>
+      <label for="chapter-answer">В каком жакете ты была в тот день, когда мы спускались с Мери?</label>
+      <input id="chapter-answer" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="answer-hint">
+      <p id="answer-hint" class="status">Ответ на английском.</p>
+      <div class="question-actions">
+        <button type="button" id="cancel-chapter" class="secondary">Назад</button>
+        <button type="submit">Играть</button>
+      </div>
+      <p id="answer-status" class="status" role="status"></p>
+    </form>
+  </dialog>
+  <section class="chapter-game" id="chapter-game" aria-label="Игра" hidden>
+    <div class="game-header"><button type="button" id="back-to-chapters" class="secondary">К главам</button></div>
+  </section>
 </body>
 </html>

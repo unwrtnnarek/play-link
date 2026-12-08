@@ -1,118 +1,258 @@
 (() => {
-  const form = document.getElementById('unlock-form');
-  const input = document.getElementById('game-key');
-  const statusLine = document.getElementById('unlock-status');
-  const submit = form.querySelector('button');
+  const dateGate = document.getElementById('date-gate');
+  const dateForm = document.getElementById('unlock-form');
+  const dateInput = document.getElementById('game-key');
+  const dateStatus = document.getElementById('unlock-status');
+  const menu = document.getElementById('chapter-menu');
+  const chapterHeading = document.getElementById('chapter-heading');
+  const chapterList = document.getElementById('chapter-list');
+  const chapterStatus = document.getElementById('chapter-status');
+  const question = document.getElementById('chapter-question');
+  const chapterForm = document.getElementById('chapter-form');
+  const answerInput = document.getElementById('chapter-answer');
+  const answerStatus = document.getElementById('answer-status');
+  const cancel = document.getElementById('cancel-chapter');
+  const gameView = document.getElementById('chapter-game');
+  const back = document.getElementById('back-to-chapters');
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
+  const calendar = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Yerevan', year: 'numeric', month: '2-digit', day: '2-digit'
+  });
+  const token = location.hash.slice(1);
+  let dateKey;
+  let chapters;
+  let selected;
+  let gameFrame;
+  let disposeAssets;
+
+  async function deriveKey(bytes, context) {
+    const material = await crypto.subtle.importKey('raw', bytes, 'HKDF', false, ['deriveBits']);
+    return crypto.subtle.deriveBits({
+      name: 'HKDF', hash: 'SHA-256',
+      salt: encoder.encode('sveta-release-v2'),
+      info: encoder.encode(context)
+    }, material, 128);
+  }
 
   async function readEncrypted(filename, key) {
     const response = await fetch(filename);
-    if (!response.ok) throw new Error('Не удалось загрузить игру. Попробуй ещё раз.');
+    if (!response.ok) throw new Error('File download failed.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     return crypto.subtle.decrypt({
-      name: 'AES-GCM',
-      iv: bytes.subarray(0, 12),
-      additionalData: encoder.encode(filename)
+      name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: encoder.encode(filename)
     }, key, bytes.subarray(12));
+  }
+
+  async function readManifest(filename, rawKey) {
+    const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
+    const manifest = JSON.parse(decoder.decode(await readEncrypted(filename, key)));
+    return { key, manifest };
+  }
+
+  function canOpen(chapter) {
+    return Boolean(chapter.payload && (chapter.alwaysOpen
+      || (chapter.opensOn && calendar.format(new Date()) >= chapter.opensOn)));
+  }
+
+  function dateLabel(chapter) {
+    if (chapter.alwaysOpen) return 'Открыта всегда';
+    if (!chapter.opensOn) return 'Дата пока не назначена';
+    const [year, month, day] = chapter.opensOn.split('-');
+    return (canOpen(chapter) ? 'Открыта с ' : 'Откроется ') + [day, month, year].join('.');
+  }
+
+  function renderChapters() {
+    const items = chapters.map((chapter) => {
+      const item = document.createElement('li');
+      const available = canOpen(chapter);
+      const card = document.createElement(available ? 'button' : 'div');
+      card.className = 'chapter-card';
+      for (const [kind, value] of [
+        ['number', 'Глава ' + chapter.id],
+        ['name', chapter.title],
+        ['date', dateLabel(chapter)]
+      ]) {
+        const part = document.createElement('span');
+        part.className = 'chapter-' + kind;
+        part.textContent = value;
+        card.append(part);
+      }
+      if (available) {
+        card.type = 'button';
+        card.addEventListener('click', () => {
+          if (!canOpen(chapter)) return;
+          selected = chapter;
+          document.getElementById('question-title').textContent = chapter.title;
+          chapterStatus.textContent = '';
+          answerInput.value = '';
+          answerStatus.textContent = '';
+          question.showModal();
+          answerInput.focus();
+        });
+      }
+      item.append(card);
+      return item;
+    });
+    chapterList.replaceChildren(...items);
   }
 
   function assetLoader(assets, key) {
     const urls = new Map();
-    const waiting = [];
-    let active = 0;
-
-    function next() {
-      while (active < 5 && waiting.length) {
-        active += 1;
-        waiting.shift()().finally(() => {
-          active -= 1;
-          next();
-        });
-      }
-    }
-
     function load(path) {
       if (!urls.has(path)) {
         const asset = assets[path];
-        if (!asset) return Promise.reject(new Error('Не найден файл игры: ' + path));
-        urls.set(path, new Promise((resolve, reject) => {
-          waiting.push(async () => {
-            try {
-              const bytes = await readEncrypted(asset.name, key);
-              resolve(URL.createObjectURL(new Blob([bytes], { type: asset.type })));
-            } catch (error) {
-              urls.delete(path);
-              reject(error);
-            }
-          });
-          next();
-        }));
+        if (!asset) return Promise.reject(new Error('Missing game asset: ' + path));
+        const url = readEncrypted(asset.name, key).then((bytes) => (
+          URL.createObjectURL(new Blob([bytes], { type: asset.type }))
+        ));
+        urls.set(path, url);
       }
       return urls.get(path);
     }
 
+    disposeAssets = () => {
+      for (const url of urls.values()) url.then((value) => URL.revokeObjectURL(value), () => {});
+      urls.clear();
+    };
     return load;
   }
 
-  async function startGame(manifest, key) {
+  function closeGame(completed = false) {
+    gameFrame?.remove();
+    gameFrame = undefined;
+    disposeAssets?.();
+    disposeAssets = undefined;
+    gameView.hidden = true;
+    menu.hidden = false;
+    renderChapters();
+    chapterStatus.textContent = completed ? 'Глава пройдена.' : '';
+    chapterHeading.focus();
+  }
+
+  async function startGame(manifest, key, chapter) {
     const parsed = new DOMParser().parseFromString(manifest.html, 'text/html');
     parsed.querySelectorAll('script, link[rel="stylesheet"]').forEach((node) => node.remove());
+    parsed.getElementById('preview-jump').hidden = true;
     const load = assetLoader(manifest.assets, key);
-    const images = [...parsed.querySelectorAll('img[src]')];
-    const scriptUrls = await Promise.all(manifest.scripts.map(load));
-    const fontUrls = await Promise.all(manifest.fonts.map(load));
-    let css = decoder.decode(await readEncrypted(manifest.assets['style.css'].name, key));
+    const [scriptUrls, fontUrls, styleBytes] = await Promise.all([
+      Promise.all(manifest.scripts.map(load)),
+      Promise.all(manifest.fonts.map(load)),
+      readEncrypted(manifest.assets['style.css'].name, key)
+    ]);
+    let css = decoder.decode(styleBytes);
     for (const [index, path] of manifest.fonts.entries()) css = css.replaceAll(path, fontUrls[index]);
-    for (const image of images) image.setAttribute('src', await load(image.getAttribute('src')));
-
-    globalThis.svetaAssetUrl = load;
-    document.title = parsed.title;
-    const stylesheet = document.createElement('style');
+    for (const image of parsed.querySelectorAll('img[src]')) {
+      image.setAttribute('src', await load(image.getAttribute('src')));
+    }
+    const stylesheet = parsed.createElement('style');
     stylesheet.textContent = css;
-    document.getElementById('unlock-style').replaceWith(stylesheet);
-    document.body.replaceChildren(...parsed.body.childNodes);
+    parsed.head.append(stylesheet);
 
+    gameFrame = document.createElement('iframe');
+    gameFrame.title = chapter.title;
+    gameFrame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
+    const loaded = new Promise((resolve) => gameFrame.addEventListener('load', resolve, { once: true }));
+    gameFrame.srcdoc = '<!doctype html>' + parsed.documentElement.outerHTML;
+    menu.hidden = true;
+    gameView.hidden = false;
+    gameView.append(gameFrame);
+    await loaded;
+
+    const gameWindow = gameFrame.contentWindow;
+    gameWindow.svetaAssetUrl = load;
+    gameWindow.svetaChapter = { id: chapter.id, finish: () => closeGame(true) };
     for (const url of scriptUrls) {
       await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
+        const script = gameWindow.document.createElement('script');
         script.src = url;
-        script.onload = () => {
-          URL.revokeObjectURL(url);
-          resolve();
-        };
+        script.onload = resolve;
         script.onerror = reject;
-        document.head.append(script);
+        gameWindow.document.head.append(script);
       });
     }
   }
 
-  form.addEventListener('submit', async (event) => {
+  const validLink = /^[A-Za-z0-9_-]{22}$/.test(token);
+  const linkMessage = 'Открой полную ссылку из QR-кода.';
+  if (!validLink) dateStatus.textContent = linkMessage;
+
+  dateForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const value = input.value.trim();
-    if (!/^[A-Za-z0-9_-]{22}$/.test(value)) {
-      statusLine.textContent = 'Вставь ключ целиком.';
+    if (!validLink) {
+      dateStatus.textContent = linkMessage;
+      return;
+    }
+    const digits = dateInput.value.replace(/\D/g, '');
+    if (digits.length !== 8) {
+      dateStatus.textContent = 'Введи дату в формате дд.мм.гггг.';
       return;
     }
     if (!globalThis.crypto?.subtle) {
-      statusLine.textContent = 'Открой страницу по HTTPS в браузере.';
+      dateStatus.textContent = 'Открой страницу по HTTPS в браузере.';
       return;
     }
 
+    const submit = dateForm.querySelector('button');
     submit.disabled = true;
-    statusLine.textContent = 'Открываю игру…';
+    dateStatus.textContent = 'Проверяю дату…';
     try {
-      const raw = Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/') + '=='), (char) => char.charCodeAt(0));
-      const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-      const manifest = JSON.parse(decoder.decode(await readEncrypted('manifest.bin', key)));
-      input.value = '';
-      await startGame(manifest, key);
+      const date = digits.slice(0, 2) + '.' + digits.slice(2, 4) + '.' + digits.slice(4);
+      const tokenBytes = Uint8Array.from(atob(token.replaceAll('-', '+').replaceAll('_', '/') + '=='),
+        (char) => char.charCodeAt(0));
+      const derived = await deriveKey(tokenBytes, 'date:' + date);
+      const { manifest } = await readManifest('manifest.bin', derived);
+      dateKey = derived;
+      chapters = manifest.chapters;
+      dateInput.value = '';
+      dateGate.hidden = true;
+      menu.hidden = false;
+      renderChapters();
+      chapterHeading.focus();
     } catch (error) {
-      statusLine.textContent = error.name === 'OperationError'
-        ? 'Ключ не подошёл. Проверь, что скопирован целиком.'
-        : 'Игра не загрузилась. Попробуй ещё раз.';
+      dateStatus.textContent = error.name === 'OperationError'
+        ? 'Дата не подошла. Попробуй ещё раз.'
+        : 'Не удалось загрузить список глав. Попробуй ещё раз.';
     } finally {
       submit.disabled = false;
     }
+  });
+
+  cancel.addEventListener('click', () => question.close());
+  question.addEventListener('cancel', (event) => {
+    if (cancel.disabled) event.preventDefault();
+  });
+  back.addEventListener('click', () => closeGame());
+
+  chapterForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!selected || !canOpen(selected)) return;
+    const submit = chapterForm.querySelector('button[type="submit"]');
+    const answer = answerInput.value.trim().toLowerCase();
+    if (!answer) return;
+    submit.disabled = true;
+    cancel.disabled = true;
+    answerStatus.textContent = 'Проверяю ответ…';
+    try {
+      const raw = await deriveKey(dateKey, 'chapter:' + selected.id + ':' + answer);
+      const { key, manifest } = await readManifest(selected.payload, raw);
+      answerStatus.textContent = 'Загружаю главу…';
+      await startGame(manifest, key, selected);
+      answerInput.value = '';
+      question.close();
+      gameFrame.contentWindow.focus();
+    } catch (error) {
+      if (gameFrame || disposeAssets) closeGame();
+      answerStatus.textContent = error.name === 'OperationError'
+        ? 'Ответ не подошёл. Напиши цвет одним словом на английском.'
+        : 'Не удалось загрузить главу. Попробуй ещё раз.';
+    } finally {
+      submit.disabled = false;
+      cancel.disabled = false;
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && chapters && !menu.hidden && !question.open) renderChapters();
   });
 })();
