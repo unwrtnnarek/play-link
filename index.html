@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Открыть игру</title>
+  <style id="unlock-style">
+    :root { color-scheme: dark; background: #181527; color: #f6e4ce; font-family: system-ui, sans-serif; }
+    body { margin: 0; }
+    .unlock { min-height: 100svh; box-sizing: border-box; display: grid; place-items: center; padding: 1rem; }
+    .unlock form { width: min(100%, 23rem); box-sizing: border-box; padding: 1.4rem; background: #241e35; border: 1px solid #b88899; box-shadow: 4px 4px #100e19; }
+    .unlock h1 { margin: 0 0 1.2rem; font-size: 1.65rem; }
+    .unlock label, .unlock input, .unlock button { display: block; }
+    .unlock input, .unlock button { width: 100%; box-sizing: border-box; margin-top: 0.6rem; min-height: 46px; font: inherit; }
+    .unlock input { border: 1px solid #b88899; border-radius: 0; background: #15121f; color: inherit; padding: 0.55rem; font: 1rem monospace; }
+    .unlock button { border: 1px solid #f0c19b; background: #f0c19b; color: #241e35; font-weight: 650; }
+    .unlock button:disabled { opacity: 0.65; }
+    .unlock p { min-height: 1.35em; margin: 0.8rem 0 0; font-size: 0.92rem; color: #f0c19b; }
+  </style>
+  <script defer src="unlock.js"></script>
+</head>
+<body>
+  <main class="unlock">
+    <form id="unlock-form">
+      <h1>Открыть игру</h1>
+      <label for="game-key">Ключ доступа</label>
+      <input id="game-key" type="password" required autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button type="submit">Играть</button>
+      <p id="unlock-status" role="status"></p>
+    </form>
+  </main>
+</body>
+</html>
