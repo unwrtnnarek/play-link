@@ -36,7 +36,7 @@
   }
 
   async function readEncrypted(filename, key) {
-    const response = await fetch(filename);
+    const response = await fetch(filename, { cache: 'no-store' });
     if (!response.ok) throw new Error('File download failed.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     return crypto.subtle.decrypt({
