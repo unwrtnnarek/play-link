@@ -56,10 +56,10 @@
   }
 
   function dateLabel(chapter) {
-    if (chapter.alwaysOpen) return 'Открыта всегда';
+    if (chapter.alwaysOpen) return 'Открыт всегда';
     if (!chapter.opensOn) return 'Дата пока не назначена';
     const [year, month, day] = chapter.opensOn.split('-');
-    return (canOpen(chapter) ? 'Открыта с ' : 'Откроется ') + [day, month, year].join('.');
+    return (canOpen(chapter) ? 'Открыт с ' : 'Откроется ') + [day, month, year].join('.');
   }
 
   function renderChapters() {
@@ -69,7 +69,7 @@
       const card = document.createElement(available ? 'button' : 'div');
       card.className = 'chapter-card';
       for (const [kind, value] of [
-        ['number', 'Глава ' + chapter.id],
+        ['number', 'Сезон ' + chapter.id],
         ['name', chapter.title],
         ['date', dateLabel(chapter)]
       ]) {
@@ -105,7 +105,10 @@
         if (!asset) return Promise.reject(new Error('Missing game asset: ' + path));
         const url = readEncrypted(asset.name, key).then((bytes) => (
           URL.createObjectURL(new Blob([bytes], { type: asset.type }))
-        ));
+        )).catch((error) => {
+          urls.delete(path);
+          throw error;
+        });
         urls.set(path, url);
       }
       return urls.get(path);
@@ -126,7 +129,7 @@
     gameView.hidden = true;
     menu.hidden = false;
     renderChapters();
-    chapterStatus.textContent = completed ? 'Глава пройдена.' : '';
+    chapterStatus.textContent = completed ? 'Сезон пройден.' : '';
     chapterHeading.focus();
   }
 
@@ -142,8 +145,8 @@
     ]);
     let css = decoder.decode(styleBytes);
     for (const [index, path] of manifest.fonts.entries()) css = css.replaceAll(path, fontUrls[index]);
-    for (const image of parsed.querySelectorAll('img[src]')) {
-      image.setAttribute('src', await load(image.getAttribute('src')));
+    for (const image of parsed.querySelectorAll('img[data-game-src]')) {
+      image.setAttribute('src', await load(image.dataset.gameSrc));
     }
     const stylesheet = parsed.createElement('style');
     stylesheet.textContent = css;
@@ -161,7 +164,7 @@
 
     const gameWindow = gameFrame.contentWindow;
     gameWindow.svetaAssetUrl = load;
-    gameWindow.svetaChapter = { id: chapter.id, finish: () => closeGame(true) };
+    gameWindow.svetaSeason = { id: chapter.id, finish: () => closeGame(true) };
     for (const url of scriptUrls) {
       await new Promise((resolve, reject) => {
         const script = gameWindow.document.createElement('script');
@@ -212,7 +215,7 @@
     } catch (error) {
       dateStatus.textContent = error.name === 'OperationError'
         ? 'Дата не подошла. Попробуй ещё раз.'
-        : 'Не удалось загрузить список глав. Попробуй ещё раз.';
+        : 'Не удалось загрузить список сезонов. Попробуй ещё раз.';
     } finally {
       submit.disabled = false;
     }
@@ -236,7 +239,7 @@
     try {
       const raw = await deriveKey(dateKey, 'chapter:' + selected.id + ':' + answer);
       const { key, manifest } = await readManifest(selected.payload, raw);
-      answerStatus.textContent = 'Загружаю главу…';
+      answerStatus.textContent = 'Загружаю сезон…';
       await startGame(manifest, key, selected);
       answerInput.value = '';
       question.close();
@@ -245,7 +248,7 @@
       if (gameFrame || disposeAssets) closeGame();
       answerStatus.textContent = error.name === 'OperationError'
         ? 'Ответ не подошёл. Напиши цвет одним словом на английском.'
-        : 'Не удалось загрузить главу. Попробуй ещё раз.';
+        : 'Не удалось загрузить сезон. Попробуй ещё раз.';
     } finally {
       submit.disabled = false;
       cancel.disabled = false;

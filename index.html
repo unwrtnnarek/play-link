@@ -7,6 +7,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Sveta</title>
   <style id="unlock-style">
+    @font-face { font-family: "Press Start 2P"; src: url("press-start-2p-latin-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0000-024F; }
+    @font-face { font-family: "Press Start 2P"; src: url("press-start-2p-cyrillic-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0400-052F; }
     :root { color-scheme: dark; background: #181527; color: #f6e4ce; font-family: system-ui, sans-serif; }
     body { margin: 0; }
     .unlock { min-height: 100svh; box-sizing: border-box; display: grid; place-items: center; padding: 1rem; }
@@ -19,7 +21,8 @@
     label { display: block; }
     input, button { box-sizing: border-box; min-height: 44px; font: inherit; }
     input { width: 100%; margin-top: 0.6rem; border: 1px solid #b88899; border-radius: 0; background: #15121f; color: inherit; padding: 0.55rem; font: 1rem monospace; }
-    button { border: 1px solid #f0c19b; background: #f0c19b; color: #241e35; font-weight: 650; cursor: pointer; }
+    button { appearance: none; border: 2px solid #f0c19b; border-radius: 0; background: #f0c19b; color: #241e35; cursor: pointer; box-shadow: 3px 3px #100e19; font: 0.625rem/1.6 "Press Start 2P", monospace; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button:active { box-shadow: inset 2px 2px #997685; }
     button:disabled { opacity: 0.65; cursor: wait; }
     .submit { width: 100%; margin-top: 0.7rem; }
     .status { min-height: 1.35em; margin: 0.65rem 0 0; font-size: 0.87rem; color: #f0c19b; }
@@ -29,7 +32,7 @@
     button.chapter-card { border-color: #f0c19b; }
     button.chapter-card:hover, button.chapter-card:focus-visible { background: #352844; }
     .chapter-number, .chapter-date { color: #d7bcd4; font-size: 0.87rem; font-weight: 400; }
-    .chapter-name { font-size: 1.08rem; }
+    .chapter-name { font-size: inherit; }
     #chapter-question { width: min(calc(100% - 2rem), 28rem); color: inherit; }
     #chapter-question::backdrop { background: #100e19cc; }
     .hint { margin: 0 0 0.65rem; }
@@ -40,7 +43,7 @@
     .game-header { display: flex; justify-content: flex-end; padding: 0.35rem 0.6rem; }
     .chapter-game iframe { width: 100%; height: 100%; border: 0; }
   </style>
-  <script defer src="unlock.js?v=e155fd2"></script>
+  <script defer src="unlock.js?v=season-1"></script>
 </head>
 <body>
   <main class="unlock" id="date-gate">
@@ -48,12 +51,12 @@
       <h1>Открыть игру</h1>
       <label for="game-key">Когда родился самый красивый парень на земле? (без точек)</label>
       <input id="game-key" type="text" inputmode="numeric" placeholder="ддммгггг" maxlength="8" required autocomplete="off" spellcheck="false">
-      <button type="submit" class="submit">Открыть главы</button>
+      <button type="submit" class="submit">Открыть сезоны</button>
       <p id="unlock-status" class="status" role="status"></p>
     </form>
   </main>
   <main class="chapters" id="chapter-menu" aria-labelledby="chapter-heading" hidden>
-    <h1 id="chapter-heading" tabindex="-1">Главы</h1>
+    <h1 id="chapter-heading" tabindex="-1">Сезоны</h1>
     <ol class="chapter-list" id="chapter-list"></ol>
     <p id="chapter-status" class="status" role="status"></p>
   </main>
@@ -71,7 +74,7 @@
     </form>
   </dialog>
   <section class="chapter-game" id="chapter-game" aria-label="Игра" hidden>
-    <div class="game-header"><button type="button" id="back-to-chapters" class="secondary">К главам</button></div>
+    <div class="game-header"><button type="button" id="back-to-chapters" class="secondary">К сезонам</button></div>
   </section>
 </body>
 </html>
