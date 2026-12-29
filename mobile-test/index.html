@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sveta</title>
+  <style id="unlock-style">
+    @font-face { font-family: "Press Start 2P"; src: url("press-start-2p-latin-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0000-024F; }
+    @font-face { font-family: "Press Start 2P"; src: url("press-start-2p-cyrillic-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0400-052F; }
+    :root { color-scheme: dark; background: #181527; color: #f6e4ce; font-family: "Courier New", monospace; line-height: 1.5; }
+    body { margin: 0; }
+    .unlock { min-height: 100svh; box-sizing: border-box; display: grid; place-items: center; padding: 1rem; }
+    [hidden] { display: none !important; }
+    .panel, #chapter-question { box-sizing: border-box; padding: 1.4rem; background: #241e35; border: 1px solid #b88899; box-shadow: 4px 4px #100e19; }
+    .panel { width: min(100%, 25rem); }
+    h1, h2 { margin: 0 0 1rem; }
+    h1, h2 { font-family: "Press Start 2P", monospace; font-weight: normal; line-height: 1.7; overflow-wrap: anywhere; }
+    h1 { font-size: clamp(.85rem, 4vw, 1.25rem); }
+    h2 { font-size: clamp(.7rem, 3.4vw, .92rem); }
+    label { display: block; }
+    input, button { box-sizing: border-box; min-height: 44px; font: inherit; }
+    input { width: 100%; margin-top: 0.6rem; border: 1px solid #b88899; border-radius: 0; background: #15121f; color: inherit; padding: 0.55rem; font: 1rem monospace; }
+    button { appearance: none; border: 2px solid #f0c19b; border-radius: 0; background: #f0c19b; color: #241e35; cursor: pointer; box-shadow: 3px 3px #100e19; font: 0.625rem/1.6 "Press Start 2P", monospace; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button:active { box-shadow: inset 2px 2px #997685; }
+    button:disabled { opacity: 0.65; cursor: wait; }
+    .submit { width: 100%; margin-top: 0.7rem; }
+    .status { min-height: 1.35em; margin: 0.65rem 0 0; font-size: 0.87rem; color: #f0c19b; }
+    .chapters { box-sizing: border-box; max-width: 50rem; margin: 0 auto; padding: 1.5rem 1rem; }
+    .chapters h1 { text-align: center; }
+    .menu-heart {
+      display: block; width: 26px; height: 24px; margin: 0 auto 1rem;
+      background: #f494aa;
+      clip-path: polygon(0 13%, 13% 13%, 13% 0, 37% 0, 37% 13%, 50% 13%, 50% 0, 75% 0, 75% 13%, 88% 13%, 88% 25%, 100% 25%, 100% 50%, 88% 50%, 88% 63%, 75% 63%, 75% 75%, 62% 75%, 62% 88%, 50% 88%, 50% 100%, 38% 100%, 38% 88%, 25% 88%, 25% 75%, 13% 75%, 13% 63%, 0 63%);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .menu-heart { animation: heartbeat 1.6s steps(4, end) infinite; }
+      @keyframes heartbeat { 0%, 32%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } }
+    }
+    .chapter-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; list-style: none; padding: 0; margin: 0; }
+    .chapter-card { display: grid; box-sizing: border-box; align-content: start; gap: 0.38rem; min-height: 7.3rem; width: 100%; height: 100%; text-align: start; padding: 0.85rem; color: #f6e4ce; border: 1px solid #62516e; background: #241e35; }
+    button.chapter-card { border-color: #f0c19b; }
+    button.chapter-card:hover, button.chapter-card:focus-visible { background: #352844; }
+    .chapter-number { color: #f0c19b; font: .59rem/1.65 "Press Start 2P", monospace; }
+    .chapter-date { color: #d7bcd4; font: .86rem/1.35 "Courier New", monospace; }
+    .chapter-name { font: .67rem/1.7 "Press Start 2P", monospace; overflow-wrap: anywhere; }
+    #chapter-question { width: min(calc(100% - 2rem), 28rem); color: inherit; }
+    #chapter-question::backdrop { background: #100e19cc; }
+    .hint { margin: 0 0 0.65rem; }
+    .question-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.7rem; }
+    .question-actions button, .game-header button { padding: 0 0.8rem; }
+    .secondary { color: #f6e4ce; border-color: #b88899; background: #322742; }
+    .chapter-game { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #181527; }
+    .game-header { display: flex; gap: .5rem; justify-content: flex-end; padding: 0.2rem 0.5rem; }
+    .chapter-game iframe { display: block; width: 100%; height: 100%; border: 0; }
+    .chapter-game { grid-template-columns:minmax(0,1fr); width:100%; height:100dvh;
+      box-sizing:border-box; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .chapter-game:fullscreen { width:100%; height:100%; }
+    .chapter-game iframe { min-height:0; min-width:0; }
+    .game-header { justify-content:space-between; }
+    .game-header button { padding-inline:.45rem; font-size:clamp(8px,2.6vw,10px); }
+    #fullscreen-game { order:1; }
+  </style>
+  <script defer src="loading.js"></script>
+  <script defer src="unlock.js?v=season-menu-3"></script>
+</head>
+<body>
+  <main class="unlock" id="date-gate">
+    <form id="unlock-form" class="panel">
+      <h1>Открыть игру</h1>
+      <label for="game-key">Когда родился самый красивый парень на земле? (без точек)</label>
+      <input id="game-key" type="text" inputmode="numeric" placeholder="ддммгггг" required autocomplete="off" spellcheck="false">
+      <button type="submit" class="submit">Открыть сезоны</button>
+      <p id="unlock-status" class="status" role="status"></p>
+    </form>
+  </main>
+  <main class="chapters" id="chapter-menu" aria-labelledby="chapter-heading" hidden>
+    <h1 id="chapter-heading" tabindex="-1">Сезоны</h1>
+    <span class="menu-heart" aria-hidden="true"></span>
+    <ol class="chapter-list" id="chapter-list"></ol>
+    <p id="chapter-status" class="status" role="status"></p>
+  </main>
+  <dialog id="chapter-question" aria-labelledby="question-title">
+    <form id="chapter-form">
+      <h2 id="question-title"></h2>
+      <label for="chapter-answer">В каком жакете ты была в тот день, когда мы спускались с Мери?</label>
+      <input id="chapter-answer" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="answer-hint">
+      <p id="answer-hint" class="status">Ответ на английском.</p>
+      <div class="question-actions">
+        <button type="button" id="cancel-chapter" class="secondary">Назад</button>
+        <button type="submit">Играть</button>
+      </div>
+      <p id="answer-status" class="status" role="status"></p>
+    </form>
+  </dialog>
+  <section class="chapter-game" id="chapter-game" aria-label="Игра" hidden>
+    <div class="game-header">
+      <button type="button" id="fullscreen-game" hidden aria-pressed="false">Во весь экран</button>
+      <button type="button" id="screen-help" hidden>Браузер не разрешил полный экран. Попробуй открыть игру в другом браузере. Закрыть ×</button>
+      <button type="button" id="back-to-chapters" class="secondary">К сезонам</button>
+    </div>
+  </section>
+</body>
+</html>
