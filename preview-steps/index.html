@@ -123,11 +123,10 @@
     }
 
 
-    /* Evening colours instead of grey: the picture sets the mood, the panels
-       borrow its violet, pink and gold. */
-    :root { background:#2a1561; }
+    :root { background:#25161f; }
     #menu-sky {
       --wide:max(100vw,150dvh);
+      filter:sepia(.33) saturate(.88) brightness(.78);
       top:auto; bottom:0; width:var(--wide); height:calc(var(--wide) * 2 / 3);
       left:min(0px, max(100vw - var(--wide), 50vw - var(--wide) * .555));
     }
@@ -135,9 +134,9 @@
     .title-word { display:flex; gap:.06em; }
     .title-word b {
       font:400 clamp(34px,10.5vw,68px)/1.15 "Press Start 2P",monospace; letter-spacing:0; color:#fff3c4;
-      text-shadow:0 .06em #ffce6b, 0 .12em #ff8f6b, 0 .18em #ff4f86, 0 .24em #a02a86, .05em .32em #2a0f52, -.05em .32em #2a0f52;
+      text-shadow:0 .06em #ffcc73, 0 .12em #ef934e, 0 .18em #ae5730, 0 .24em #702f2b, .05em .32em #291320,-.05em .32em #291320;
     }
-    .title-word b:nth-child(even) { color:#ffe1ea; }
+    .title-word b:nth-child(even) { color:#ffdf97; }
     .menu-heart { width:clamp(40px,11vw,70px); height:auto; filter:drop-shadow(0 5px #7c1c5c); }
     @media (prefers-reduced-motion:no-preference) {
       .title-word b { animation:letter-hop 2.8s steps(1,end) infinite; }
@@ -149,46 +148,59 @@
       button.chapter-card::before { animation:play-hint 1s steps(2,jump-none) infinite; }
       @keyframes play-hint { to { transform:translateX(4px); } }
     }
+    /* The season selector uses the same illuminated keys as the receiver. */
     .panel, #chapter-question, .season-box {
-      --s:5px;
-      color:#fff4e4; border:4px solid #ff86b3; outline:0; background:#48208a;
-      box-shadow:inset 0 0 0 4px #2f1266, inset 0 calc(-1 * var(--s) - 6px) #3a1875;
-      clip-path:polygon(var(--s) 0,calc(100% - var(--s)) 0,calc(100% - var(--s)) var(--s),100% var(--s),100% calc(100% - var(--s)),calc(100% - var(--s)) calc(100% - var(--s)),calc(100% - var(--s)) 100%,var(--s) 100%,var(--s) calc(100% - var(--s)),0 calc(100% - var(--s)),0 var(--s),var(--s) var(--s));
+      clip-path:none;
+      color:#ffe8ca;
+      border:4px solid #1d121a;
+      outline:0;
+      background:repeating-linear-gradient(transparent 0 3px,#00000010 3px 4px),linear-gradient(#3e2d32,#241a20);
+      box-shadow:inset 0 2px #8d6251,0 0 0 2px #ffc880,0 0 0 7px #87462c,0 0 0 9px #331822,0 14px 0 #1d111cd9;
     }
-    h1,h2 { color:#ffe08c; text-shadow:0 3px #2a0f52; }
-    #chapter-heading::before, #chapter-heading::after { background:#7ff0e6; }
-    label { font-weight:bold; }
-    input { border:3px solid #7ff0e6; background:#250d55; color:#fff; font-size:1.05rem; }
-    input::placeholder { color:#c3a5e8; }
-    button { background:#ffd15c; color:#3a1246; border:3px solid #fff3c4; box-shadow:0 5px #250d55,inset 0 -5px #ff8f5a; }
-    button:hover { filter:brightness(1.07); }
-    button:active { transform:translateY(3px); box-shadow:0 2px #250d55,inset 0 3px #ff8f5a; }
-    .secondary { color:#fff; background:#6b34b8; border-color:#c79bff; box-shadow:0 5px #250d55,inset 0 -5px #4a1f8c; }
-    .secondary:active { box-shadow:0 2px #250d55,inset 0 3px #4a1f8c; }
+    #chapter-question,#leave-game {
+      width:min(calc(100% - 36px),26rem); max-height:calc(100dvh - 40px);
+      padding:clamp(16px,4vw,28px);
+    }
+    h1,h2 { color:#ffe3ac; text-shadow:0 3px #160e19; }
+    #chapter-heading::before,#chapter-heading::after {
+      background:repeating-linear-gradient(90deg,#e5ac70 0 3px,transparent 3px 6px);
+      height:10px; width:33px; margin-bottom:1px;
+    }
+    #unlock-form h1::before {
+      content:""; display:inline-block; width:9px; height:9px; margin:0 12px 2px 0;
+      background:#ff6d51; box-shadow:0 0 0 3px #160d15,0 0 10px #fc623e;
+    }
+    label { font:bold 16px/1.38 "Courier New",monospace; color:#fff1d7; }
+    input {
+      border:2px solid #aa7857; background:#16191e; color:#b1f7d7; font-size:1.05rem;
+      box-shadow:inset 0 3px #100b12;
+    }
+    input::placeholder { color:#cebba7; }
+    input:focus,button:focus-visible { outline-color:#ffd27c; }
+    button {
+      background:#ffc45b; color:#301722; border:2px solid #21131a;
+      box-shadow:inset 0 3px #ffefb4,inset 0 -5px #ba6439,0 3px #120a10;
+    }
+    button:hover { filter:brightness(1.08); }
+    .secondary { color:#301b21; background:#ffe1a6; border-color:#25171b; box-shadow:inset 0 3px #fff6d5,inset 0 -5px #b37a50,0 3px #120a10; }
+    button:active,.secondary:active { transform:translateY(2px); box-shadow:inset 0 3px #35192155; }
     .submit { animation:none; }
-    .status { color:#ffd9a0; font-weight:bold; }
-    /* Every season has its own colour, even while it is locked. */
-    .chapter-list { counter-reset:none; gap:7px; }
-    .chapter-list li { --tone:#c04a9d; --deep:#7e2473; }
-    .chapter-list li:nth-child(2) { --tone:#d9587f; --deep:#93305d; }
-    .chapter-list li:nth-child(3) { --tone:#e2734f; --deep:#9c4238; }
-    .chapter-list li:nth-child(4) { --tone:#2f9e92; --deep:#1b6470; }
-    .chapter-list li:nth-child(5) { --tone:#3a7fd0; --deep:#254c97; }
-    .chapter-list li:nth-child(6) { --tone:#8a55d6; --deep:#57319b; }
-    div.chapter-card { color:#fff; background:var(--tone); box-shadow:inset 0 -4px var(--deep), inset 4px 0 #ffffff2e; }
-    div.chapter-card::before { background:#ffffffd0; }
-    div.chapter-card .chapter-date { color:#fff; }
+    .status { color:#ffce8c; font-weight:bold; }
+    .chapter-list { gap:7px; }
+    div.chapter-card { color:#ead0ad; background:#49383b; box-shadow:inset 0 2px #6d5450, inset 0 -3px #312229,0 2px #160e17; }
+    div.chapter-card::before { background:#d6aa7b; }
+    div.chapter-card .chapter-date { color:#e7c9b3; }
     .chapter-number { white-space:nowrap; }
     button.chapter-card {
-      background:linear-gradient(#ff6f9c 0 46%,#f0508b 46%); color:#fff; border:3px solid #ffe08c;
-      box-shadow:inset 0 -5px #a92670, 0 4px #250d55; padding-block:15px 18px;
+      color:#ffedcd; border:2px solid #ffbf70; background:#302226;
+      box-shadow:inset 0 4px #1f141e,0 3px #180f18; padding-block:13px 15px;
     }
-    button.chapter-card:hover,button.chapter-card:focus-visible { background:linear-gradient(#ff86ad 0 46%,#f9609a 46%); }
-    button.chapter-card .chapter-name { text-shadow:0 2px #8d1f5e; }
-    button.chapter-card .chapter-date { color:#fff3c4; font-weight:bold; }
-    #leave-game, #chapter-question { padding:clamp(18px,4vw,28px); }
-    #leave-game::backdrop, #chapter-question::backdrop { background:#1f0a4add; }
-        @media (max-width:540px) { .unlock,.chapters { padding-bottom:19dvh; gap:14px; } }
+    button.chapter-card:hover,button.chapter-card:focus-visible { background:#4a3030; }
+    button.chapter-card::before { background:#ffbd61; }
+    button.chapter-card .chapter-name { color:#ffd180; }
+    button.chapter-card .chapter-date { color:#a2edc8; font-weight:bold; }
+    #leave-game::backdrop,#chapter-question::backdrop { background:#170f19d9; }
+    @media (max-width:540px) { .unlock,.chapters { padding-bottom:19dvh; gap:14px; } }
     @media (max-width:350px) { .chapter-date { font-size:10.5px; } .chapters { padding-inline:8px; } }
     @media (max-height:500px) and (min-width:540px) {
       .title-word b { font-size:clamp(20px,4.6vw,34px); }
@@ -251,8 +263,21 @@
       }
       .playing .game-header #fullscreen-game { width:44px; text-align:right; }
     }
+    .chapter-game {
+      background:repeating-linear-gradient(#a45231 0 2px,#853e28 2px 3px,#b66132 3px 5px,#8f4428 5px 7px);
+    }
+    .game-header { align-items:center; }
+    .playing .game-header button { color:#301b21; box-shadow:inset 0 3px #fff1ba,inset 0 -4px #b37a50,0 2px #1b0e15; }
+    .playing .game-header #back-to-chapters { background:#ffe0a6; }
+    #leave-game { color:#ffefd3; }
+    @media (min-aspect-ratio:6/5) and (max-height:560px) and (pointer:coarse) {
+      .chapter-game.playing { background:#20151d; }
+      .playing .game-header :is(#back-to-chapters,#fullscreen-game) {
+        color:#ffe0aa; background:transparent; box-shadow:none;
+      }
+    }
   </style>
-  <script defer src="loading.js"></script>
+  <script defer src="loading.js?v=receiver-1"></script>
   <script defer src="unlock.js?v=landscape-4"></script>
 </head>
 <body>

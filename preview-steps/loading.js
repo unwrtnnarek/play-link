@@ -310,10 +310,12 @@
       font:.75rem/1.7 "Press Start 2P",monospace }
     #loading[open] { display:flex; flex-direction:column; align-items:center; justify-content:center;
       background:linear-gradient(#2a1561 50%,#33205a 50%) }
+    #loading::after { content:""; position:absolute; inset:0; pointer-events:none;
+      box-shadow:inset 0 0 0 3px #160d17,inset 0 0 0 8px #91492d,inset 0 0 0 10px #ffcb83,inset 0 0 0 14px #241721 }
     #loading .ride { display:block; width:max(100vw,min(178dvh,150vw)); height:auto; flex:none; image-rendering:pixelated }
     #loading .panel-row { position:absolute; left:0; right:0; bottom:max(6dvh,env(safe-area-inset-bottom));
       display:grid; justify-items:center; gap:12px; padding:0 16px }
-    #loading p { margin:0; max-width:34rem; text-shadow:0 3px #1d1040 }
+    #loading p { margin:0; max-width:34rem; color:#ffe5b8; padding:7px 14px; border:2px solid #dfac73; background:#241a21; box-shadow:0 2px #160d16 }
     #loading .hearts { display:flex; gap:7px }
     #loading .hearts i { width:21px; height:18px; background:#1d1040;
       clip-path:polygon(14% 0,43% 0,43% 17%,57% 17%,57% 0,86% 0,86% 17%,100% 17%,100% 50%,86% 50%,86% 67%,71% 67%,71% 83%,57% 83%,57% 100%,43% 100%,43% 83%,29% 83%,29% 67%,14% 67%,14% 50%,0 50%,0 17%,14% 17%) }
@@ -324,7 +326,7 @@
     #loading button[hidden] { display:none }
     @media (orientation:portrait) { #loading .ride { width:190vw; margin-bottom:12dvh } #loading .panel-row { bottom:16dvh } }
     @media (orientation:landscape) { #loading .ride { margin-bottom:15dvh } #loading .panel-row { bottom:4.5dvh } }
-    @media (max-height:420px) { #loading .ride { width:max(100vw,150dvh); margin:0; transform:translateY(-13dvh) } #loading .panel-row { bottom:8px; gap:7px } #loading { font-size:.625rem } }
+    @media (max-height:420px) { #loading .ride { width:max(100vw,150dvh); margin:0; transform:translateY(-13dvh) } #loading .panel-row { bottom:17px; gap:7px } #loading { font-size:.625rem } }
     html:has(#loading[open]) { overflow:hidden }
   `;
   document.head.append(style);
