@@ -108,9 +108,6 @@
       .chapter-name { font-size:10px; }
     }
     @media (max-height:500px) and (min-width:540px) {
-      .unlock,.chapters { flex-direction:row; align-items:safe center; padding:12px; gap:4vw; }
-      .title-art { font-size:19px; gap:8px; }
-      .menu-heart { width:26px; height:24px; }
       .season-box { padding:10px; }
       .chapter-card { min-height:32px; padding:5px 8px; }
       .chapter-list { gap:3px; }
@@ -212,12 +209,29 @@
     }
     @media (max-width:350px) { .chapter-date { font-size:10.5px; } .chapters { padding-inline:8px; } }
     @media (max-height:500px) and (min-width:540px) {
-      .title-word b { font-size:clamp(20px,4.6vw,34px); }
-      .title-art { flex-direction:column; }
-      .menu-heart { width:34px; }
+      .unlock,.chapters {
+        display:grid;
+        grid-template-columns:40% 60%;
+        justify-items:center;
+        align-items:safe center;
+        padding:14px max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left));
+        gap:0;
+      }
+      .title-art {
+        align-self:start;
+        margin-top:clamp(18px, 55dvh - 12vw - 40px, 39dvh);
+        font-size:clamp(21px,3.9vw,38px);
+        gap:.38em;
+      }
+      .title-word b { font-size:1em; }
+      .menu-heart { width:1em; }
       .chapter-list { gap:4px; }
       button.chapter-card { padding-block:6px 10px; }
-      .unlock,.chapters { padding-bottom:12px; }
+    }
+    @media (max-height:330px) and (min-width:540px) {
+      .season-box { padding-block:8px; }
+      .chapter-list { gap:3px; }
+      button.chapter-card { padding-block:4px 7px; }
     }
 
     .chapter-game { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #1d1040; }
@@ -286,7 +300,7 @@
       }
     }
   </style>
-  <script defer src="loading.js?v=motion-2"></script>
+  <script defer src="loading.js?v=title-1"></script>
   <script defer src="unlock.js?v=motion-2"></script>
 </head>
 <body>

@@ -119,9 +119,9 @@
       rect(x + 11 * size, y, 9 * size, 2, '#ffffff');
       rect(x + 3, y + 9, 27 * size, 1, '#f3a6d2');
     };
+    let roofX;
     function rooftop(time) {
-      // Beside the panel on a wide screen, under it on a phone.
-      const x = window.innerWidth > window.innerHeight * 1.2 ? 40 : 178, y = 201;
+      const x = roofX, y = 201;
       rect(x - 24, y, 82, 41, dark);
       rect(x - 27, y - 3, 88, 4, '#3a1c66');
       rect(x - 27, y - 3, 88, 1, '#c46bb4');
@@ -197,10 +197,20 @@
     }
     function refresh() {
       cancelAnimationFrame(pending);
+      roofX = window.innerWidth > window.innerHeight * 1.2 ? 40 : 178;
+      const menu = document.querySelector('main:not([hidden]) .title-art');
+      if (menu && getComputedStyle(menu.parentElement).display === 'grid') {
+        // The two heads span pixels 0–30. Centre them under the whole logo.
+        const title = menu.getBoundingClientRect();
+        const sky = canvas.getBoundingClientRect();
+        roofX = Math.round((title.left + title.width / 2 - sky.left) * canvas.width / sky.width) - 15;
+      }
       draw(calm.matches ? 0 : performance.now());
       if (!calm.matches) pending = requestAnimationFrame(frame);
     }
     window.addEventListener('resize', refresh);
+    const titles = new ResizeObserver(refresh);
+    document.querySelectorAll('.title-art').forEach(title => titles.observe(title));
     return refresh;
   }
   const sky = document.getElementById('menu-sky');
