@@ -25,6 +25,23 @@
   let chapters;
   let selected;
   let gameFrame;
+  let layoutObserver;
+
+  // A srcdoc iframe has its own viewport and may report zero safe insets.
+  // Read them in the outer page and align its navigation with the story.
+  function syncGameLayout() {
+    const play = gameFrame?.contentDocument?.getElementById('play');
+    if (!play || play.hidden) return;
+    const host = getComputedStyle(gameView);
+    for (const edge of ['left', 'right', 'bottom']) {
+      const key = '--device-' + edge;
+      play.style.setProperty(key, host.getPropertyValue(key).trim());
+    }
+    const panel = play.querySelector('.story-panel');
+    const gutter = parseFloat(gameFrame.contentWindow.getComputedStyle(panel).marginLeft);
+    const width = play.clientWidth - panel.getBoundingClientRect().left + gutter;
+    gameView.style.setProperty('--story-width', width + 'px');
+  }
   let disposeAssets;
   let opening = false;
   const unlockedSeasons = new Map();
@@ -144,6 +161,8 @@
   function closeGame(completed = false) {
     if (document.fullscreenElement === gameView) document.exitFullscreen().catch(() => {});
     document.getElementById('screen-help').hidden = true;
+    layoutObserver?.disconnect();
+    layoutObserver = undefined;
     gameFrame?.remove();
     gameFrame = undefined;
     disposeAssets?.();
@@ -191,13 +210,19 @@
     await loaded;
 
     const gameWindow = gameFrame.contentWindow;
+    layoutObserver = new ResizeObserver(syncGameLayout);
+    layoutObserver.observe(gameFrame);
+    layoutObserver.observe(gameWindow.document.querySelector('.story-panel'));
     gameWindow.svetaAssetUrl = load;
     gameWindow.svetaLoading = loading;
     gameWindow.drawSvetaSky = window.drawSvetaSky;
     gameWindow.svetaSeason = {
       id: chapter.id,
       hasPortrait: Boolean(manifest.portrait),
-      setPlaying: active => gameView.classList.toggle('playing', active),
+      setPlaying(active) {
+        gameView.classList.toggle('playing', active);
+        if (active) syncGameLayout();
+      },
       finish: () => closeGame(true)
     };
     for (const url of scriptUrls) {
