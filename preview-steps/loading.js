@@ -1,7 +1,12 @@
 // Shared by the local game and the season menu. The modal lives above the
 // iframe so that navigation and game controls are both inert during a load.
 (() => {
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const motionKey = 'sveta.fullMotion';
+  let fullMotion = new URLSearchParams(location.search).get('motion') === 'on';
+  try { fullMotion ||= localStorage.getItem(motionKey) === 'on'; } catch {}
+  // The menu and the embedded game must use the same preference.
+  const calm = { get matches() { return systemMotion.matches && !fullMotion; } };
 
   function painter(ctx) {
     return (x, y, width, height, color) => {
@@ -180,20 +185,47 @@
       rooftop(time);
     }
     let last = -1000;
+    let pending;
     function frame(time) {
-      if (!canvas.isConnected) return;
+      if (!canvas.isConnected || calm.matches) return;
       // Eight-bit pictures move at a dozen frames per second.
       if (time - last > 80 && !document.hidden && !document.querySelector('.chapter-game:not([hidden])')) {
         last = time;
         draw(time);
       }
-      requestAnimationFrame(frame);
+      pending = requestAnimationFrame(frame);
     }
-    draw(0);
-    if (!calm.matches) requestAnimationFrame(frame);
+    function refresh() {
+      cancelAnimationFrame(pending);
+      draw(calm.matches ? 0 : performance.now());
+      if (!calm.matches) pending = requestAnimationFrame(frame);
+    }
+    window.addEventListener('resize', refresh);
+    return refresh;
   }
   const sky = document.getElementById('menu-sky');
-  if (sky) animateSky(sky);
+  if (sky) {
+    const refresh = animateSky(sky);
+    const choice = document.createElement('label');
+    choice.className = 'motion-choice';
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    choice.append(toggle, 'Включить анимацию');
+    document.getElementById('unlock-form').append(choice);
+    function applyMotion() {
+      choice.hidden = !systemMotion.matches;
+      toggle.checked = fullMotion;
+      document.documentElement.classList.toggle('animated-menu', !calm.matches);
+      refresh();
+    }
+    toggle.addEventListener('change', () => {
+      fullMotion = toggle.checked;
+      try { localStorage.setItem(motionKey, fullMotion ? 'on' : 'off'); } catch {}
+      applyMotion();
+    });
+    systemMotion.addEventListener('change', applyMotion);
+    applyMotion();
+  }
 
   // Loading: the evening bus carries Narek through the city, and a row of
   // hearts fills on its way.
@@ -376,6 +408,7 @@
     animateRide();
   }
   window.svetaLoading = {
+    calm,
     show,
     fatal() {
       show('Игра не запустилась. Попробуй обновить страницу.');

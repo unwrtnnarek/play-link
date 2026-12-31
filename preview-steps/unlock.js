@@ -26,6 +26,7 @@
   let selected;
   let gameFrame;
   let layoutObserver;
+  let modalObserver;
 
   // A srcdoc iframe has its own viewport and may report zero safe insets.
   // Read them in the outer page and align its navigation with the story.
@@ -163,6 +164,9 @@
     document.getElementById('screen-help').hidden = true;
     layoutObserver?.disconnect();
     layoutObserver = undefined;
+    modalObserver?.disconnect();
+    modalObserver = undefined;
+    gameView.querySelector('.game-header').style.visibility = '';
     gameFrame?.remove();
     gameFrame = undefined;
     disposeAssets?.();
@@ -213,6 +217,12 @@
     layoutObserver = new ResizeObserver(syncGameLayout);
     layoutObserver.observe(gameFrame);
     layoutObserver.observe(gameWindow.document.querySelector('.story-panel'));
+    // The host navigation otherwise sits above modal dialogs inside the frame.
+    const header = gameView.querySelector('.game-header');
+    modalObserver = new MutationObserver(() => {
+      header.style.visibility = gameWindow.document.querySelector('dialog[open]') ? 'hidden' : '';
+    });
+    modalObserver.observe(gameWindow.document.body, { subtree:true, attributes:true, attributeFilter:['open'] });
     gameWindow.svetaAssetUrl = load;
     gameWindow.svetaLoading = loading;
     gameWindow.drawSvetaSky = window.drawSvetaSky;
