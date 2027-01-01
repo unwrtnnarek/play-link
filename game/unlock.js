@@ -80,24 +80,91 @@
     }, material, 128);
   }
 
-  async function readEncrypted(filename, key) {
+  // A slow connection is fine as long as it moves. Give up only after a long
+  // pause without a single byte. A complete older release shortens the wait.
+  let patience = 30000;
+  async function download(filename, options) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 45000);
-    let bytes;
+    let timer;
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => controller.abort(), patience);
+    };
+    wait();
     try {
-      // Release asset names are random. Only the entry manifest has a stable URL.
-      const response = await fetch(filename, {
-        cache: filename === 'manifest.bin' ? 'no-store' : 'default',
-        signal: controller.signal
-      });
+      const response = await fetch(filename, { ...options, signal: controller.signal });
       if (!response.ok) throw new Error('File download failed.');
-      bytes = new Uint8Array(await response.arrayBuffer());
+      if (filename === 'manifest.bin') listIsSaved = response.headers.has('X-Saved');
+      const reader = response.body.getReader();
+      const parts = [];
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        wait();
+        parts.push(value);
+      }
+      return new Uint8Array(await new Blob(parts).arrayBuffer());
     } finally {
-      clearTimeout(timeout);
+      clearTimeout(timer);
     }
-    return crypto.subtle.decrypt({
-      name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: encoder.encode(filename)
-    }, key, bytes.subarray(12));
+  }
+
+  // Encrypted files never change under the same name. One copy on the phone is
+  // enough, and the season opens without a network as well. Everything still
+  // works, only from the network, when the browser offers no storage.
+  const DATA = 'sveta-data';
+  const SHELL = 'sveta-shell';
+  const phone = {
+    async read(filename) {
+      try {
+        const saved = await caches.match(filename, { cacheName: DATA });
+        return saved && new Uint8Array(await saved.arrayBuffer());
+      } catch {
+        return undefined;
+      }
+    },
+    async save(filename, bytes, cacheName = DATA) {
+      try {
+        await (await caches.open(cacheName)).put(filename, new Response(bytes));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    async remove(filename) {
+      try { await (await caches.open(DATA)).delete(filename); } catch {}
+    },
+    async names() {
+      return (await (await caches.open(DATA)).keys()).map(({ url }) => url.slice(url.lastIndexOf('/data/') + 1));
+    }
+  };
+  let manifestBytes;
+  let listIsSaved = false;
+
+  const decryptFile = (filename, bytes, key) => crypto.subtle.decrypt({
+    name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: encoder.encode(filename)
+  }, key, bytes.subarray(12));
+  const sameBytes = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);
+
+  async function readEncrypted(filename, key) {
+    const decrypt = bytes => decryptFile(filename, bytes, key);
+    // Only the entry manifest has a stable URL.
+    if (filename === 'manifest.bin') {
+      manifestBytes = await download(filename, { cache: 'no-store' });
+      return decrypt(manifestBytes);
+    }
+    const saved = await phone.read(filename);
+    if (saved) {
+      try {
+        return await decrypt(saved);
+      } catch {
+        await phone.remove(filename);
+      }
+    }
+    const bytes = await download(filename);
+    const data = await decrypt(bytes);
+    phone.save(filename, bytes);
+    return data;
   }
 
   // Every accepted answer has its own encrypted copy of the season key.
@@ -247,7 +314,121 @@
     }
   }
 
+  // Download the whole release in advance, so that later visits do not depend
+  // on the connection. Mobile data is used only when the player asks for it.
+  const offlineStatus = document.getElementById('offline-status');
+  const offlineSave = document.getElementById('offline-save');
+  let release = { files: [] };
+  let saving = false;
+  let allowed = false;
+
+  async function keepOnPhone() {
+    if (saving || !release.files.length || !('caches' in window)) return;
+    saving = true;
+    const started = release;
+    const { files, bytes } = release;
+    try {
+      const saved = new Set(await phone.names());
+      const missing = files.filter(([name]) => !saved.has(name));
+      const total = files.reduce((sum, [, size]) => sum + size, 0);
+      let left = missing.reduce((sum, [, size]) => sum + size, 0);
+      const link = navigator.connection;
+      if (left && !allowed && (link?.saveData || link?.type === 'cellular')) {
+        offlineStatus.textContent = '';
+        offlineSave.textContent = 'Сохранить для игры без интернета · ' + Math.ceil(left / 1048576) + ' МБ';
+        offlineSave.hidden = false;
+        // The menu still opens without a network, even if the season does not.
+        if (!await savedList()) await phone.save('manifest.bin', bytes, SHELL);
+        return;
+      }
+      offlineSave.hidden = true;
+      if (left) navigator.storage?.persist?.().catch(() => {});
+      const queue = missing.slice();
+      const show = () => { offlineStatus.textContent = 'Сохраняю игру на устройство… ' + Math.floor(100 * (1 - left / total)) + '%'; };
+      if (left) show();
+      await Promise.all([0, 1].map(async () => {
+        while (queue.length) {
+          const [name, size] = queue.shift();
+          // The game may have needed this file first.
+          if (!await phone.read(name) && !await phone.save(name, await download(name, { priority: 'low' }))) {
+            throw new Error('No space');
+          }
+          left -= size;
+          show();
+        }
+      }));
+      // From now on this list answers when the site does not. Files of an
+      // older release are not needed any more.
+      if (release !== started) return;
+      await phone.save('manifest.bin', bytes, SHELL);
+      const current = new Set(files.map(([name]) => name));
+      for (const name of await phone.names()) if (!current.has(name)) await phone.remove(name);
+      offlineStatus.textContent = 'Игра сохранена и откроется даже без интернета';
+    } catch {
+      offlineStatus.textContent = navigator.onLine ? 'Игра сохранится полностью, когда интернет станет лучше' : '';
+    } finally {
+      saving = false;
+      if (release !== started) keepOnPhone();
+    }
+  }
+
+  async function savedList() {
+    try {
+      const saved = await caches.match('manifest.bin', { cacheName: SHELL });
+      return saved && new Uint8Array(await saved.arrayBuffer());
+    } catch {
+      return undefined;
+    }
+  }
+
+  async function readList(bytes) {
+    const key = await crypto.subtle.importKey('raw', dateKey, 'AES-GCM', false, ['decrypt']);
+    return JSON.parse(decoder.decode(await decryptFile('manifest.bin', bytes, key)));
+  }
+
+  function showRelease(manifest, bytes) {
+    release = { files: manifest.files ?? [], bytes };
+    chapters = manifest.chapters;
+    if (player.paused) renderVoices(manifest.voices ?? []);
+    renderChapters();
+    keepOnPhone();
+  }
+
+  // The menu opened from the saved list because the site was slow. Look for a
+  // newer one without hurry and show it while the menu is still in front.
+  async function lookForNewRelease() {
+    if (!listIsSaved) return;
+    try {
+      const bytes = await download('manifest.bin?live', { cache: 'no-store' });
+      listIsSaved = false;
+      if (sameBytes(bytes, release.bytes)) return;
+      const manifest = await readList(bytes);
+      if (!menu.hidden && !question.open && !opening) showRelease(manifest, bytes);
+    } catch { /* The saved release stays. */ }
+  }
+  window.addEventListener('online', lookForNewRelease);
+
+  // A new release is announced, but its files do not get through. The complete
+  // older one is still on the phone.
+  async function olderChapter(chapter) {
+    const bytes = await savedList();
+    if (!bytes || sameBytes(bytes, release.bytes)) return undefined;
+    const older = (await readList(bytes)).chapters.find(({ id }) => id === chapter.id);
+    return older?.payload && older.payload !== chapter.payload ? older : undefined;
+  }
+
+  offlineSave.addEventListener('click', () => {
+    allowed = true;
+    offlineSave.hidden = true;
+    keepOnPhone();
+  });
+  window.addEventListener('online', keepOnPhone);
+  navigator.connection?.addEventListener?.('change', keepOnPhone);
+
   function renderVoices(voices) {
+    recordings.clear();
+    playing = undefined;
+    player.removeAttribute('src');
     tabs[1].hidden = !voices.length;
     document.getElementById('voice-list').replaceChildren(...voices.map(voice => {
       const item = document.createElement('li');
@@ -453,12 +634,11 @@
       const derived = await deriveKey(tokenBytes, 'date:' + date);
       const { manifest } = await readManifest('manifest.bin', derived);
       dateKey = derived;
-      chapters = manifest.chapters;
-      renderVoices(manifest.voices ?? []);
       dateInput.value = '';
       dateGate.hidden = true;
       menu.hidden = false;
-      renderChapters();
+      showRelease(manifest, manifestBytes);
+      lookForNewRelease();
       chapterHeading.focus();
     } catch (error) {
       dateStatus.textContent = error.name === 'OperationError'
@@ -501,9 +681,16 @@
     loading.show('Проверяю ответ…');
     answerStatus.textContent = 'Проверяю ответ…';
     try {
-      const raw = await seasonKey(selected, answer);
-      const unlocked = await readManifest(selected.payload, raw);
-      await openSeason(unlocked, selected, answerStatus);
+      let chapter = selected;
+      const raw = await seasonKey(chapter, answer);
+      const older = await olderChapter(chapter);
+      if (older) patience = 12000;
+      const unlocked = await readManifest(chapter.payload, raw).catch(async (error) => {
+        if (!older || error.name === 'OperationError') throw error;
+        chapter = older;
+        return readManifest(older.payload, await seasonKey(older, answer));
+      }).finally(() => { patience = 30000; });
+      await openSeason(unlocked, chapter, answerStatus);
     } catch (error) {
       answerStatus.textContent = error.name === 'OperationError'
         ? 'Ответ не подошёл. Напиши только цвет, одним словом.'
@@ -517,5 +704,9 @@
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && chapters && !menu.hidden && !question.open) renderChapters();
+    if (!document.hidden) keepOnPhone();
   });
+
+  // The entry page itself. See sw.js.
+  navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 })();
