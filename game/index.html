@@ -150,7 +150,7 @@
       background:repeating-linear-gradient(transparent 0 3px,#00000010 3px 4px),linear-gradient(#3e2d32,#241a20);
       box-shadow:inset 0 2px #8d6251,0 0 0 2px #ffc880,0 0 0 7px #87462c,0 0 0 9px #331822,0 14px 0 #1d111cd9;
     }
-    #chapter-question,#leave-game {
+    #chapter-question,#leave-game,#continue-game {
       width:min(calc(100% - 36px),26rem); max-height:calc(100dvh - 40px);
       padding:clamp(16px,4vw,28px);
     }
@@ -192,7 +192,7 @@
     button.chapter-card::before { background:#ffbd61; }
     button.chapter-card .chapter-name { color:#ffd180; }
     button.chapter-card .chapter-date { color:#a2edc8; font-weight:bold; }
-    #leave-game::backdrop,#chapter-question::backdrop { background:#170f19d9; }
+    #leave-game::backdrop,#continue-game::backdrop,#chapter-question::backdrop { background:#170f19d9; }
     @media (max-width:540px) { .unlock,.chapters { padding-bottom:19dvh; gap:14px; } }
     .motion-choice {
       display:flex; align-items:center; gap:10px; cursor:pointer;
@@ -250,7 +250,7 @@
       height:52px; box-sizing:border-box; width:100%; padding:4px 8px;
     }
     .game-header button { min-height:44px; box-shadow:inset 0 -3px #2d143744,0 3px #0d0b20; }
-    #leave-game { color:inherit; }
+    #leave-game,#continue-game { color:inherit; }
     #leave-game::backdrop { background:#0e0b21e8; }
     @media (min-aspect-ratio:6/5) {
       .playing .game-header { width:clamp(186px,29vw,380px); padding-inline:clamp(8px,1.7vw,22px); }
@@ -292,7 +292,7 @@
     .game-header { align-items:center; }
     .playing .game-header button { color:#301b21; box-shadow:inset 0 3px #fff1ba,inset 0 -4px #b37a50,0 2px #1b0e15; }
     .playing .game-header #back-to-chapters { background:#ffe0a6; }
-    #leave-game { color:#ffefd3; }
+    #leave-game,#continue-game { color:#ffefd3; }
     @media (min-aspect-ratio:6/5) and (max-height:560px) and (pointer:coarse) {
       .chapter-game.playing { background:#20151d; }
       .playing .game-header :is(#back-to-chapters,#fullscreen-game) {
@@ -301,7 +301,7 @@
     }
   </style>
   <script defer src="loading.js?v=title-1"></script>
-  <script defer src="unlock.js?v=dates-1"></script>
+  <script defer src="unlock.js?v=place-1"></script>
 </head>
 <body>
   <canvas id="menu-sky" aria-hidden="true"></canvas>
@@ -354,6 +354,16 @@
       <p id="answer-status" class="status" role="status"></p>
     </form>
   </dialog>
+  <dialog id="continue-game" class="panel" aria-labelledby="continue-title">
+    <form method="dialog">
+      <h2 id="continue-title">Продолжить?</h2>
+      <p>Игра запомнила сцену, на которой ты остановилась.</p>
+      <div class="question-actions">
+        <button class="secondary" value="restart">Сначала</button>
+        <button value="continue" autofocus>Продолжить</button>
+      </div>
+    </form>
+  </dialog>
   <section class="chapter-game" id="chapter-game" aria-label="Игра" hidden>
     <div class="game-header">
       <button type="button" id="fullscreen-game" hidden aria-pressed="false">Во весь экран</button>
@@ -363,7 +373,7 @@
     <dialog id="leave-game" class="panel" aria-labelledby="leave-title">
       <form method="dialog">
         <h2 id="leave-title">Выйти к сезонам?</h2>
-        <p>При следующем запуске сезон начнётся сначала.</p>
+        <p>Потом можно продолжить с начала этой сцены.</p>
         <div class="question-actions">
           <button class="secondary" value="leave">Выйти</button>
           <button value="stay" autofocus>Продолжить</button>

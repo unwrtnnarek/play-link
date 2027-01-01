@@ -45,6 +45,30 @@
   }
   let disposeAssets;
   let opening = false;
+
+  // The scene where the player stopped. It survives a closed or reloaded tab.
+  // Without storage the season simply starts from the beginning.
+  const place = {
+    key: id => 'sveta.place.' + id,
+    read(id) {
+      try { return JSON.parse(localStorage.getItem(this.key(id))) ?? undefined; } catch { return undefined; }
+    },
+    save(id, scene) {
+      try { localStorage.setItem(this.key(id), JSON.stringify(scene)); } catch {}
+    },
+    clear(id) {
+      try { localStorage.removeItem(this.key(id)); } catch {}
+    }
+  };
+
+  function askWhereToStart() {
+    const dialog = document.getElementById('continue-game');
+    dialog.returnValue = '';
+    dialog.showModal();
+    return new Promise(resolve => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true });
+    });
+  }
   const unlockedSeasons = new Map();
 
   async function deriveKey(bytes, context) {
@@ -191,12 +215,14 @@
     gameView.classList.remove('playing');
     gameView.hidden = true;
     menu.hidden = false;
+    // Drop the entry that caught the system Back button.
+    if (history.state?.svetaGame) history.back();
     renderChapters();
     chapterStatus.textContent = completed ? 'Сезон пройден.' : '';
     chapterHeading.focus();
   }
 
-  async function startGame(manifest, key, chapter) {
+  async function startGame(manifest, key, chapter, resume) {
     const parsed = new DOMParser().parseFromString(manifest.html, 'text/html');
     parsed.querySelectorAll('script, link[rel="stylesheet"]').forEach((node) => node.remove());
     parsed.getElementById('local-screen').remove();
@@ -245,12 +271,17 @@
     gameWindow.drawSvetaSky = window.drawSvetaSky;
     gameWindow.svetaSeason = {
       id: chapter.id,
+      resume,
+      remember: scene => place.save(chapter.id, scene),
       hasPortrait: Boolean(manifest.portrait),
       setPlaying(active) {
         gameView.classList.toggle('playing', active);
         if (active) syncGameLayout();
       },
-      finish: () => closeGame(true)
+      finish() {
+        place.clear(chapter.id);
+        closeGame(true);
+      }
     };
     for (const url of scriptUrls) {
       await new Promise((resolve, reject) => {
@@ -266,16 +297,26 @@
   }
 
   async function openSeason(unlocked, chapter, status) {
+    let resume = place.read(chapter.id);
+    if (resume) {
+      unlockedSeasons.set(chapter.id, unlocked);
+      loading.hide();
+      if (question.open) question.close();
+      const choice = await askWhereToStart();
+      if (!choice) return;
+      if (choice === 'restart') resume = undefined;
+    }
     opening = true;
     loading.show('Загружаю игру…');
     back.disabled = true;
     status.textContent = 'Загружаю сезон…';
     try {
-      await startGame(unlocked.manifest, unlocked.key, chapter);
+      await startGame(unlocked.manifest, unlocked.key, chapter, resume);
       unlockedSeasons.set(chapter.id, unlocked);
       answerInput.value = '';
       if (question.open) question.close();
       loading.hide();
+      if (!history.state?.svetaGame) history.pushState({ svetaGame: true }, '');
       gameFrame.focus({ preventScroll: true });
     } catch (error) {
       if (gameFrame || disposeAssets) closeGame();
@@ -342,6 +383,12 @@
   const leave = document.getElementById('leave-game');
   back.addEventListener('click', () => {
     if (!opening) leave.showModal();
+  });
+  // The phone's Back button asks first instead of closing the whole game.
+  window.addEventListener('popstate', () => {
+    if (!gameFrame) return;
+    history.pushState({ svetaGame: true }, '');
+    if (!opening && !leave.open) leave.showModal();
   });
   leave.addEventListener('close', () => {
     if (leave.returnValue === 'leave') closeGame();
