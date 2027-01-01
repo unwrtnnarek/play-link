@@ -104,8 +104,17 @@
 
   function dateLabel(chapter) {
     if (chapter.alwaysOpen) return 'Открыт всегда';
-    if (!chapter.opensOn) return 'Дата пока не назначена';
-    const [year, month, day] = chapter.opensOn.split('-');
+    // The first release predates the calendar. These are labels only and
+    // never grant access to a season without a playable chapter.
+    const scheduled = chapter.id >= 2 && chapter.id <= 6 ? '2027-0' + (chapter.id - 1) + '-01' : null;
+    const date = chapter.opensOn || scheduled;
+    if (!date) return 'Дата пока не назначена';
+    if (!chapter.payload) {
+      return new Intl.DateTimeFormat('ru-RU', {
+        day: '2-digit', month: 'long', timeZone: 'UTC'
+      }).format(new Date(date + 'T00:00:00Z'));
+    }
+    const [year, month, day] = date.split('-');
     return (canOpen(chapter) ? 'Открыт с ' : 'Откроется ') + [day, month, year].join('.');
   }
 
