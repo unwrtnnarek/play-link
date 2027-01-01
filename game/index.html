@@ -299,9 +299,48 @@
         color:#ffe0aa; background:transparent; box-shadow:none;
       }
     }
+    /* Two tabs of one receiver: the seasons and the voice letters. */
+    .menu-heading { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); }
+    .menu-tabs { display:flex; gap:8px; margin:0 0 14px; }
+    .menu-tabs button {
+      flex:1 1 auto; min-height:46px; padding:4px 8px 6px;
+      font:clamp(9px,2.7vw,12px)/1.5 "Press Start 2P",monospace;
+      color:#dcc0a4; background:#3c2b30; box-shadow:inset 0 3px #211519,0 1px #6d5450;
+    }
+    .menu-tabs button[aria-selected="true"] { color:#301722; background:#ffc45b; box-shadow:inset 0 3px #ffefb4,inset 0 -5px #ba6439,0 3px #120a10; }
+    .menu-tabs button[hidden] { display:none; }
+    /* Both panels share one cell, so the frame keeps its size. */
+    .menu-panels { display:grid; }
+    .menu-panels > div { grid-area:1 / 1; min-width:0; }
+    .menu-panels > .inactive { visibility:hidden; }
+    .voice-list { margin:0; padding:0; list-style:none; display:grid; gap:7px; }
+    .voice-card {
+      display:grid; grid-template-columns:20px 1fr auto; align-items:center; column-gap:10px;
+      box-sizing:border-box; width:100%; min-height:48px; padding:6px 12px; text-align:left;
+      color:#ffe3ba; border:0;
+      background:linear-gradient(90deg,#8d4b36 var(--heard,0%),transparent var(--heard,0%)),#49383b;
+      box-shadow:inset 0 2px #6d5450,inset 0 -3px #312229,0 2px #160e17;
+    }
+    .voice-card::before {
+      content:""; width:14px; height:18px; background:#ffbd61;
+      clip-path:polygon(0 0,25% 0,25% 16%,50% 16%,50% 33%,75% 33%,75% 42%,100% 42%,100% 58%,75% 58%,75% 67%,50% 67%,50% 84%,25% 84%,25% 100%,0 100%);
+    }
+    .voice-card.sounding::before { clip-path:polygon(0 0,36% 0,36% 100%,64% 100%,64% 0,100% 0,100% 100%,0 100%); }
+    .voice-card.waiting { opacity:.65; }
+    .voice-card:hover { filter:brightness(1.1); }
+    .voice-title { font:11px/1.6 "Press Start 2P",monospace; }
+    .voice-time { font:bold 14px/1.3 "Courier New",monospace; color:#a2edc8; }
+    @media (max-width:540px) { .voice-title { font-size:10px; } .voice-card { padding-inline:8px; column-gap:6px; } }
+    @media (max-height:500px) and (min-width:540px) {
+      .menu-tabs { margin-bottom:6px; }
+      .menu-tabs button { min-height:36px; padding-block:2px 5px; font-size:10px; }
+      .voice-list { gap:4px; }
+      .voice-card { min-height:36px; padding:3px 8px; }
+    }
+    @media (max-height:330px) and (min-width:540px) { .voice-list { gap:3px; } .voice-card { min-height:32px; } }
   </style>
   <script defer src="loading.js?v=title-1"></script>
-  <script defer src="unlock.js?v=place-1"></script>
+  <script defer src="unlock.js?v=voices-1"></script>
 </head>
 <body>
   <canvas id="menu-sky" aria-hidden="true"></canvas>
@@ -336,9 +375,21 @@
       </svg>
     </div>
     <div class="season-box">
-    <h1 id="chapter-heading" tabindex="-1">Сезоны</h1>
+    <h1 id="chapter-heading" class="menu-heading" tabindex="-1">Сезоны и голосовые письма</h1>
+    <div class="menu-tabs" role="tablist" aria-label="Разделы">
+      <button type="button" role="tab" id="tab-seasons" aria-controls="seasons-panel" aria-selected="true">Сезоны</button>
+      <button type="button" role="tab" id="tab-voices" aria-controls="voices-panel" aria-selected="false" tabindex="-1">Включи, когда…</button>
+    </div>
+    <div class="menu-panels">
+    <div id="seasons-panel" role="tabpanel" aria-labelledby="tab-seasons">
     <ol class="chapter-list" id="chapter-list"></ol>
     <p id="chapter-status" class="status" role="status"></p>
+    </div>
+    <div id="voices-panel" class="inactive" role="tabpanel" aria-labelledby="tab-voices">
+    <ul class="voice-list" id="voice-list"></ul>
+    <p id="voice-status" class="status" role="status"></p>
+    </div>
+    </div>
     </div>
   </main>
   <dialog id="chapter-question" aria-labelledby="question-title">

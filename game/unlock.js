@@ -176,6 +176,98 @@
     chapterList.replaceChildren(...items);
   }
 
+  // Voice letters: a tab beside the seasons. One recording plays at a time.
+  const tabs = [document.getElementById('tab-seasons'), document.getElementById('tab-voices')];
+  const voiceStatus = document.getElementById('voice-status');
+  const player = new Audio();
+  const recordings = new Map();
+  let playing;
+
+  function showTab(tab) {
+    for (const button of tabs) {
+      const active = button === tab;
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+      document.getElementById(button.getAttribute('aria-controls')).classList.toggle('inactive', !active);
+    }
+    if (tab !== tabs[1]) player.pause();
+  }
+  tabs.forEach((button, index) => {
+    button.addEventListener('click', () => showTab(button));
+    button.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      tabs[1 - index].focus();
+      showTab(tabs[1 - index]);
+    });
+  });
+
+  const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+  function showPlayer() {
+    for (const [voice, { card, time }] of recordings) {
+      const current = voice === playing;
+      const started = current && player.currentTime > 0 && !player.ended;
+      card.classList.toggle('sounding', current && !player.paused);
+      card.setAttribute('aria-pressed', String(current && !player.paused));
+      card.style.setProperty('--heard', started ? (100 * player.currentTime / (player.duration || voice.seconds)) + '%' : '0%');
+      time.textContent = clock(started ? player.currentTime : voice.seconds);
+    }
+  }
+  for (const type of ['play', 'pause', 'timeupdate', 'ended']) player.addEventListener(type, showPlayer);
+
+  async function toggleVoice(voice) {
+    voiceStatus.textContent = '';
+    if (playing === voice && player.src) {
+      if (!player.paused) {
+        player.pause();
+        return;
+      }
+    } else {
+      player.pause();
+      playing = voice;
+      player.removeAttribute('src');
+      showPlayer();
+    }
+    const recording = recordings.get(voice);
+    try {
+      recording.url ??= await (async () => {
+        recording.card.classList.add('waiting');
+        const key = await crypto.subtle.importKey('raw', dateKey, 'AES-GCM', false, ['decrypt']);
+        return URL.createObjectURL(new Blob([await readEncrypted(voice.name, key)], { type: 'audio/mp4' }));
+      })();
+      // Another letter may have been chosen during the download.
+      if (playing !== voice) return;
+      if (!player.src) player.src = recording.url;
+      await player.play();
+    } catch (error) {
+      if (playing !== voice || error.name === 'AbortError') return;
+      voiceStatus.textContent = error.name === 'NotAllowedError' ? 'Нажми ещё раз, чтобы послушать.'
+        : 'Не удалось загрузить запись. Проверь интернет и нажми ещё раз.';
+    } finally {
+      recording.card.classList.remove('waiting');
+    }
+  }
+
+  function renderVoices(voices) {
+    tabs[1].hidden = !voices.length;
+    document.getElementById('voice-list').replaceChildren(...voices.map(voice => {
+      const item = document.createElement('li');
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'voice-card';
+      const title = document.createElement('span');
+      title.className = 'voice-title';
+      title.textContent = '…' + voice.title;
+      const time = document.createElement('span');
+      time.className = 'voice-time';
+      card.append(title, time);
+      card.addEventListener('click', () => toggleVoice(voice));
+      item.append(card);
+      recordings.set(voice, { card, time });
+      return item;
+    }));
+    showPlayer();
+  }
+
   function assetLoader(assets, key) {
     const urls = new Map();
     function load(path) {
@@ -307,6 +399,7 @@
       if (choice === 'restart') resume = undefined;
     }
     opening = true;
+    player.pause();
     loading.show('Загружаю игру…');
     back.disabled = true;
     status.textContent = 'Загружаю сезон…';
@@ -361,6 +454,7 @@
       const { manifest } = await readManifest('manifest.bin', derived);
       dateKey = derived;
       chapters = manifest.chapters;
+      renderVoices(manifest.voices ?? []);
       dateInput.value = '';
       dateGate.hidden = true;
       menu.hidden = false;
